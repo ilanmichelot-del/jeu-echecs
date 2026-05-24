@@ -1,0 +1,1411 @@
+cat > /mnt/user-data/outputs/index.html << 'ENDOFFILE'
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>♟ ChessFriends</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0e0d;--surface:#1a1917;--surface2:#222120;--surface3:#2e2c29;
+  --gold:#c9a84c;--gold-light:#e8c97a;--gold-dim:#7a6130;--gold-faint:rgba(201,168,76,0.08);
+  --cream:#f0e6cc;--cream-dim:#a89870;
+  --sq-light:#e8d5a3;--sq-dark:#8b6914;
+  --green:#4caf7d;--red:#e05252;--blue:#5b9bd5;
+  --border:rgba(201,168,76,0.13);--border2:rgba(201,168,76,0.28);
+  --shadow:0 8px 40px rgba(0,0,0,0.65);
+  --text:#f0e6cc;--text-dim:#a89870;--text-muted:#6b5f4a;
+  --sw:260px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);
+  background-image:radial-gradient(ellipse at 15% 10%,rgba(201,168,76,0.05) 0%,transparent 55%),
+  radial-gradient(ellipse at 85% 90%,rgba(201,168,76,0.03) 0%,transparent 55%);
+  display:grid;grid-template-columns:260px minmax(0,1fr);grid-template-rows:1fr;
+  grid-auto-flow:row;align-items:start;width:100%;min-height:100vh;
+}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:var(--sw);flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  height:100vh;overflow:hidden;transition:width 0.28s cubic-bezier(.4,0,.2,1);
+  position:relative;z-index:40;grid-column:1;grid-row:1;
+}
+
+#main{grid-column:2;grid-row:1;}
+
+#sidebar.col{width:60px}
+#sidebar.col .lbl,#sidebar.col .sec-title,#sidebar.col .badge,
+#sidebar.col #pf-details,#sidebar.col #sb-footer-txt{display:none!important}
+#sidebar.col .sbi{justify-content:center;padding:0}
+#sidebar.col .sbi-icon{margin:0}
+#sidebar.col #sb-logo span{display:none}
+#sidebar.col #sb-logo{justify-content:center;padding:0}
+#sidebar.col #pf-mini{justify-content:center}
+#sidebar.col #pf-mini .av-wrap{margin:0}
+#sb-logo{
+  display:flex;align-items:center;gap:10px;padding:18px 16px 14px;
+  border-bottom:1px solid var(--border);font-family:'Cinzel',serif;
+  font-size:17px;font-weight:700;color:var(--gold);letter-spacing:0.07em;cursor:pointer;flex-shrink:0;
+}
+#sb-toggle{
+  position:absolute;right:-12px;top:22px;width:24px;height:24px;border-radius:50%;
+  background:var(--surface2);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;z-index:10;font-size:11px;color:var(--text-dim);transition:all 0.2s;
+}
+#sb-toggle:hover{background:var(--surface3);color:var(--cream)}
+#pf-mini{
+  display:flex;align-items:center;gap:10px;padding:14px;
+  border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.15s;flex-shrink:0;
+}
+#pf-mini:hover{background:var(--gold-faint)}
+.av-wrap{position:relative;flex-shrink:0}
+.av{
+  width:38px;height:38px;border-radius:50%;border:2px solid var(--gold-dim);
+  background:var(--surface2);display:flex;align-items:center;justify-content:center;
+  font-size:17px;overflow:hidden;transition:border-color 0.2s;
+}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.online-dot{
+  position:absolute;bottom:1px;right:1px;width:10px;height:10px;
+  border-radius:50%;background:var(--green);border:2px solid var(--surface);
+}
+.online-dot.off{background:var(--text-muted)}
+#pf-details{display:flex;flex-direction:column;min-width:0}
+.pf-name{font-size:13px;font-weight:500;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-sub{font-size:11px;color:var(--text-muted)}
+.pf-elo{margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:var(--gold-dim);flex-shrink:0}
+#sb-nav{flex:1;overflow-y:auto;padding:8px 0;scrollbar-width:thin;scrollbar-color:var(--surface3) transparent}
+.sec-title{
+  font-size:9px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--text-muted);padding:12px 16px 4px;
+}
+.sbi{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;
+  border-radius:6px;margin:1px 6px;transition:background 0.15s,color 0.15s;
+  font-size:13px;color:var(--text-dim);position:relative;
+}
+.sbi:hover{background:var(--surface2);color:var(--cream)}
+.sbi.active{background:var(--gold-faint);color:var(--gold-light)}
+.sbi.active .sbi-icon{color:var(--gold)}
+.sbi-icon{font-size:16px;flex-shrink:0;width:20px;text-align:center}
+.lbl{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{
+  margin-left:auto;background:var(--red);color:#fff;
+  font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;flex-shrink:0;
+}
+.badge.gold{background:var(--gold-dim);color:var(--gold-light)}
+#sb-footer{border-top:1px solid var(--border);padding:10px 6px;flex-shrink:0}
+#sb-footer-txt{font-size:10px;color:var(--text-muted);padding:4px 10px 8px}
+
+/* ── MAIN ── */
+#main{display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;border-bottom:1px solid var(--border);
+  background:rgba(15,14,13,0.92);backdrop-filter:blur(10px);flex-shrink:0;
+}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.pg-title{font-family:'Cinzel',serif;font-size:15px;font-weight:600;color:var(--cream);letter-spacing:0.05em}
+.hdr-right{display:flex;gap:6px}
+#content{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--surface2) transparent;padding:16px 20px 24px;width:100%}
+
+/* ── PAGES ── */
+.page{display:none;animation:fadeIn 0.2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── BUTTONS ── */
+.btn{
+  font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;
+  letter-spacing:0.05em;text-transform:uppercase;
+  padding:8px 16px;border-radius:5px;border:1px solid var(--border2);
+  background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.18s;white-space:nowrap;
+}
+.btn:hover{background:var(--surface2);color:var(--cream);border-color:var(--gold-dim)}
+.btn.gold{background:linear-gradient(135deg,#c9a84c,#e8c97a);color:#1a1400;border-color:transparent;font-weight:600}
+.btn.gold:hover{filter:brightness(1.1)}
+.btn.active{background:var(--gold-faint);color:var(--gold-light);border-color:var(--gold-dim)}
+.btn.danger{border-color:rgba(224,82,82,0.35);color:var(--red)}
+.btn.danger:hover{background:rgba(224,82,82,0.1)}
+.btn.success{border-color:rgba(76,175,125,0.35);color:var(--green)}
+.btn.success:hover{background:rgba(76,175,125,0.1)}
+.btn.sm{padding:6px 11px;font-size:11px}
+.btn.full{width:100%;text-align:center;display:block}
+.btn:disabled{opacity:0.35;cursor:not-allowed}
+
+/* ── FORMS ── */
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.fl{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em}
+.fi{
+  background:var(--surface2);border:1px solid var(--border);border-radius:5px;
+  padding:10px 12px;font-size:13px;color:var(--cream);font-family:'DM Sans',sans-serif;
+  transition:border-color 0.2s;outline:none;width:100%;
+}
+.fi::placeholder{color:var(--text-muted)}
+.fi:focus{border-color:var(--gold-dim)}
+.fi[type="color"]{height:42px;padding:4px 8px;cursor:pointer}
+.fsel{
+  background:var(--surface2);border:1px solid var(--border);border-radius:5px;
+  padding:10px 12px;font-size:13px;color:var(--cream);cursor:pointer;
+  outline:none;width:100%;font-family:'DM Sans',sans-serif;
+}
+.fsel option{background:var(--surface2)}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.trow:last-child{border-bottom:none}
+.tlab{font-size:13px;color:var(--text-dim)}
+.tsub{font-size:11px;color:var(--text-muted);margin-top:1px}
+.sw{position:relative;width:38px;height:20px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0}
+.sw-sl{
+  position:absolute;inset:0;background:var(--surface3);border-radius:20px;
+  cursor:pointer;transition:0.2s;border:1px solid var(--border2);
+}
+.sw-sl::before{
+  content:'';position:absolute;width:14px;height:14px;bottom:2px;left:2px;
+  background:var(--text-muted);border-radius:50%;transition:0.2s;
+}
+.sw input:checked+.sw-sl{background:var(--gold-dim)}
+.sw input:checked+.sw-sl::before{transform:translateX(18px);background:var(--gold-light)}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.card-title{
+  font-family:'Cinzel',serif;font-size:12px;font-weight:600;color:var(--gold-dim);
+  text-transform:uppercase;letter-spacing:0.1em;padding-bottom:10px;margin-bottom:12px;
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;
+}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat-box{background:var(--surface2);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--border)}
+.sv{font-family:'DM Mono',monospace;font-size:22px;font-weight:500;color:var(--cream)}
+.sv.gold{color:var(--gold)}.sv.green{color:var(--green)}.sv.red{color:var(--red)}
+.sl{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em}
+.rank-badge{
+  display:inline-flex;align-items:center;gap:6px;background:var(--gold-faint);
+  border:1px solid var(--gold-dim);border-radius:20px;padding:4px 12px;
+  font-family:'Cinzel',serif;font-size:13px;color:var(--gold-light);
+}
+.fr-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.fr-row:last-child{border-bottom:none}
+.fr-av{
+  width:32px;height:32px;border-radius:50%;background:var(--surface2);
+  border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;
+  font-size:15px;flex-shrink:0;
+}
+.fr-info{flex:1;min-width:0}
+.fr-name{font-size:13px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-st{font-size:11px;color:var(--text-muted)}
+.fr-st.on{color:var(--green)}
+.odot{width:7px;height:7px;border-radius:50%;background:var(--text-muted);flex-shrink:0}
+.odot.on{background:var(--green)}
+.notif-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.notif-row:last-child{border-bottom:none}
+.notif-ic{font-size:18px;flex-shrink:0;margin-top:2px}
+.notif-bd{flex:1}
+.notif-tx{font-size:12px;color:var(--text-dim);line-height:1.5}
+.notif-tm{font-size:10px;color:var(--text-muted);margin-top:2px}
+.notif-row.unread .notif-tx{color:var(--cream)}
+.achiev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px}
+.achiev{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+}
+.achiev.locked{opacity:0.35;filter:grayscale(1)}
+.ach-ic{font-size:26px}
+.ach-nm{font-size:10px;color:var(--text-dim);line-height:1.3}
+.prog-wrap{background:var(--surface2);border-radius:4px;height:6px;overflow:hidden;margin-top:4px}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold));border-radius:4px;transition:width 0.5s ease}
+.av-opt{
+  width:44px;height:44px;border-radius:50%;background:var(--surface2);
+  border:2px solid transparent;display:flex;align-items:center;justify-content:center;
+  font-size:22px;cursor:pointer;transition:all 0.15s;
+}
+.av-opt:hover{border-color:var(--gold-dim);transform:scale(1.1)}
+.av-opt.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.2)}
+.mt{width:100%;border-collapse:collapse;font-size:12px}
+.mt th{text-align:left;padding:6px 10px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:500}
+.mt td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text-dim)}
+.mt tr:last-child td{border-bottom:none}
+.mt tr:hover td{background:var(--surface2)}
+.rw{color:var(--green);font-weight:500}.rl{color:var(--red);font-weight:500}
+.lb-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.lb-row:last-child{border-bottom:none}
+.lb-rk{font-family:'DM Mono',monospace;font-size:13px;color:var(--text-muted);width:24px;text-align:center;flex-shrink:0}
+.lb-rk.top{color:var(--gold)}
+.lb-av{width:30px;height:30px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.lb-nm{flex:1;font-size:13px;color:var(--cream)}
+.lb-el{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold-light)}
+
+/* ── GAME PAGE ── */
+#pg-game{display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:24px;width:100%}
+#mode-bar{display:flex;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px}
+#status-wrap{
+  display:flex;align-items:center;gap:10px;background:var(--surface);
+  border:1px solid var(--border);border-radius:6px;padding:9px 20px;
+  font-family:'Cinzel',serif;font-size:13px;color:var(--cream);
+  letter-spacing:0.05em;justify-content:center;min-width:300px;
+}
+#sdot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+#sdot.red{background:var(--red)}#sdot.green{background:var(--green)}#sdot.off{animation:none;background:var(--text-muted)}
+#game-area{display:grid;grid-template-columns:minmax(170px,200px) minmax(0,1fr) minmax(170px,200px);gap:14px;align-items:start;justify-content:center;width:100%;max-width:1200px;align-self:center}
+.pc{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:13px 15px;display:flex;flex-direction:column;gap:7px;transition:border-color 0.3s,box-shadow 0.3s;
+}
+.pc.active{border-color:var(--gold-dim);box-shadow:0 0 18px rgba(201,168,76,0.12)}
+.pc.checked{border-color:var(--red);box-shadow:0 0 18px rgba(224,82,82,0.18)}
+.pt{display:flex;align-items:center;gap:9px}
+.pav{
+  width:34px;height:34px;border-radius:50%;border:2px solid var(--gold-dim);
+  background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;
+}
+.pi{display:flex;flex-direction:column}
+.pn{font-family:'Cinzel',serif;font-size:12px;font-weight:600;color:var(--cream);letter-spacing:0.04em}
+.pe{font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace}
+.ptimer{
+  font-family:'DM Mono',monospace;font-size:26px;font-weight:500;
+  color:var(--cream);text-align:center;padding:5px 0;
+}
+.ptimer.active{color:var(--gold-light)}
+.ptimer.low{color:var(--red);animation:blink 0.8s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.45}}
+.cap-l{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em}
+.cap-p{font-size:14px;min-height:20px;word-break:break-all;color:var(--cream-dim);line-height:1.4}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;display:flex;flex-direction:column;gap:9px}
+.ptit{font-family:'Cinzel',serif;font-size:10px;font-weight:600;color:var(--gold-dim);text-transform:uppercase;letter-spacing:0.12em;padding-bottom:8px;border-bottom:1px solid var(--border)}
+#mv-hist{
+  max-height:160px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--surface3) transparent;
+  display:grid;grid-template-columns:26px 1fr 1fr;gap:1px 4px;
+  font-family:'DM Mono',monospace;font-size:11.5px;color:var(--text-dim);align-content:start;
+}
+#mv-hist .mn{color:var(--text-muted);text-align:right;padding:2px 0}
+#mv-hist .mc{padding:2px 5px;border-radius:3px}
+#mv-hist .mlast{background:rgba(201,168,76,0.12);color:var(--gold-light)}
+.scode{
+  background:var(--surface2);border:1px solid var(--border2);border-radius:6px;
+  padding:9px 12px;font-family:'DM Mono',monospace;font-size:20px;font-weight:500;
+  color:var(--gold-light);text-align:center;letter-spacing:0.2em;
+}
+.div{
+  text-align:center;font-size:10px;color:var(--text-muted);text-transform:uppercase;
+  letter-spacing:0.1em;position:relative;
+}
+.div::before,.div::after{content:'';position:absolute;top:50%;height:1px;background:var(--border);width:calc(50% - 18px)}
+.div::before{left:0}.div::after{right:0}
+.ci{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:4px;
+  padding:8px 10px;font-family:'DM Mono',monospace;font-size:14px;color:var(--cream);
+  letter-spacing:0.1em;text-transform:uppercase;text-align:center;outline:none;transition:border-color 0.2s;
+}
+.ci::placeholder{color:var(--text-muted);text-transform:none;letter-spacing:0}
+.ci:focus{border-color:var(--gold-dim)}
+#lcol,#rcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+
+/* ── BOARD ── */
+#bwrap{display:flex;flex-direction:column;align-items:center;position:relative;justify-self:center;min-width:0}
+.crh{display:flex;padding:0 20px}
+.cf{width:60px;text-align:center;font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted);height:16px;line-height:16px}
+.cr{width:20px;height:60px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted)}
+#board{
+  display:grid;grid-template-columns:repeat(8,60px);grid-template-rows:repeat(8,60px);
+  box-shadow:0 0 0 2px var(--gold-dim),var(--shadow);border-radius:1px;overflow:hidden;
+}
+#anim-layer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.piece-anim{position:absolute;left:0;top:0;font-size:37px;line-height:1;pointer-events:none;z-index:5;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.5));transform:translate(-50%,-50%);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.piece-anim.active{transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))}
+.sq{width:60px;height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;user-select:none;transition:filter 0.1s}
+.sq.lt{background:var(--sq-light)}.sq.dk{background:var(--sq-dark)}
+.sq.lf.lt{background:#d4c26a}.sq.lf.dk{background:#a08a20}
+.sq.lt2.lt{background:#b8d060}.sq.lt2.dk{background:#88a010}
+.sq.sel.lt{background:#7fc97f}.sq.sel.dk{background:#4a9a4a}
+.sq.chk{background:#cc3333!important}
+.sq:hover{filter:brightness(1.12)}
+.sq.hint::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,0.22);pointer-events:none;z-index:2}
+.sq.hint.occ::after{width:58px;height:58px;border-radius:0;background:none;border:4px solid rgba(0,0,0,0.22)}
+.piece{font-size:37px;line-height:1;pointer-events:none;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.5));transition:transform 0.1s}
+.sq:hover .piece{transform:scale(1.07)}
+
+/* ── OVERLAYS ── */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+.ov.open{display:flex}
+.modal{
+  background:var(--surface);border:1px solid var(--border2);border-radius:14px;
+  padding:30px 34px;max-width:400px;width:90%;
+  box-shadow:0 0 60px rgba(201,168,76,0.1),var(--shadow);
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+.modal h3{font-family:'Cinzel',serif;font-size:17px;color:var(--gold);letter-spacing:0.06em;text-align:center}
+.modal p{font-size:13px;color:var(--text-dim);text-align:center;line-height:1.6}
+.modal-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.auth-tabs{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;width:100%}
+.atab{flex:1;padding:9px;text-align:center;cursor:pointer;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);transition:all 0.18s}
+.atab.active{background:var(--gold-faint);color:var(--gold-light)}
+.atab:hover:not(.active){background:var(--surface2);color:var(--text-dim)}
+.pro-choices{display:flex;gap:12px}
+.pro-btn{
+  width:62px;height:62px;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:8px;font-size:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all 0.15s;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+}
+.pro-btn:hover{background:var(--surface3);border-color:var(--gold-dim);transform:scale(1.08)}
+#toast{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--surface2);border:1px solid var(--border2);border-radius:8px;
+  padding:9px 18px;font-size:13px;color:var(--cream);opacity:0;transition:all 0.28s;
+  z-index:999;pointer-events:none;white-space:nowrap;box-shadow:var(--shadow);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:700px){
+  #sidebar{position:fixed;left:0;top:0;height:100%;z-index:100;transform:translateX(-100%);transition:transform 0.28s}
+  #sidebar.mob{transform:translateX(0)}
+  #mob-btn{display:block!important}
+  .sq{width:44px;height:44px}.piece{font-size:27px}
+  #board{grid-template-columns:repeat(8,44px);grid-template-rows:repeat(8,44px)}
+  .cf{width:44px}.cr{height:44px}
+  .sq.hint.occ::after{width:42px;height:42px}
+  #lcol,#rcol{width:100%;flex-direction:row;flex-wrap:wrap}
+  .pc,.panel{flex:1;min-width:130px}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div id="sb-toggle" onclick="toggleSB()">◀</div>
+  <div id="sb-logo" onclick="goPage('game')">
+    <span style="font-size:22px">♟</span>
+    <span>ChessFriends</span>
+  </div>
+  <div id="pf-mini" onclick="goPage('profile')">
+    <div class="av-wrap">
+      <div class="av" id="sb-av">🎭</div>
+      <div class="online-dot off" id="odot"></div>
+    </div>
+    <div id="pf-details">
+      <div class="pf-name" id="sb-name">Invité</div>
+      <div class="pf-sub" id="sb-sub">Non connecté</div>
+    </div>
+    <div class="pf-elo" id="sb-elo"></div>
+  </div>
+  <div id="sb-nav">
+    <div class="sec-title">Jouer</div>
+    <div class="sbi active" id="nav-game" onclick="goPage('game')"><span class="sbi-icon">♟</span><span class="lbl">Partie</span></div>
+    <div class="sbi" id="nav-puzzles" onclick="goPage('puzzles')"><span class="sbi-icon">🧩</span><span class="lbl">Puzzles</span><span class="badge gold">NEW</span></div>
+    <div class="sbi" id="nav-tournaments" onclick="goPage('tournaments')"><span class="sbi-icon">🏆</span><span class="lbl">Tournois</span></div>
+    <div class="sec-title">Social</div>
+    <div class="sbi" id="nav-friends" onclick="goPage('friends')"><span class="sbi-icon">👥</span><span class="lbl">Amis</span><span class="badge" id="bdg-fr">2</span></div>
+    <div class="sbi" id="nav-messages" onclick="goPage('messages')"><span class="sbi-icon">💬</span><span class="lbl">Messages</span><span class="badge" id="bdg-msg">3</span></div>
+    <div class="sbi" id="nav-notifs" onclick="goPage('notifs')"><span class="sbi-icon">🔔</span><span class="lbl">Notifications</span><span class="badge" id="bdg-notif">5</span></div>
+    <div class="sbi" id="nav-leaderboard" onclick="goPage('leaderboard')"><span class="sbi-icon">📊</span><span class="lbl">Classement</span></div>
+    <div class="sec-title">Mon compte</div>
+    <div class="sbi" id="nav-profile" onclick="goPage('profile')"><span class="sbi-icon">👤</span><span class="lbl">Profil</span></div>
+    <div class="sbi" id="nav-stats" onclick="goPage('stats')"><span class="sbi-icon">📈</span><span class="lbl">Statistiques</span></div>
+    <div class="sbi" id="nav-achievements" onclick="goPage('achievements')"><span class="sbi-icon">🎖</span><span class="lbl">Succès</span></div>
+    <div class="sbi" id="nav-history" onclick="goPage('history')"><span class="sbi-icon">📜</span><span class="lbl">Historique</span></div>
+    <div class="sec-title">App</div>
+    <div class="sbi" id="nav-settings" onclick="goPage('settings')"><span class="sbi-icon">⚙️</span><span class="lbl">Paramètres</span></div>
+    <div class="sbi" id="nav-theme" onclick="goPage('theme')"><span class="sbi-icon">🎨</span><span class="lbl">Apparence</span></div>
+    <div class="sbi" id="nav-help" onclick="goPage('help')"><span class="sbi-icon">❓</span><span class="lbl">Aide</span></div>
+  </div>
+  <div id="sb-footer">
+    <div id="sb-footer-txt">v1.0.0 · ChessFriends</div>
+    <div class="sbi" onclick="handleAuth()">
+      <span class="sbi-icon" id="auth-ic">🔐</span>
+      <span class="lbl" id="auth-lbl">Se connecter</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <header>
+    <div class="hdr-left">
+      <button class="btn sm" id="mob-btn" style="display:none" onclick="document.getElementById('sidebar').classList.toggle('mob')">☰</button>
+      <div class="pg-title" id="pg-title">Partie</div>
+    </div>
+    <div class="hdr-right" id="hdr-right"></div>
+  </header>
+  <div id="content">
+
+    <!-- PAGE GAME -->
+    <div class="page active" id="pg-game">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:20px">
+        <div id="mode-bar">
+          <button class="btn active sm" id="btn-local" onclick="setMode('local')">⚔️ Local</button>
+          <button class="btn sm" id="btn-online" onclick="setMode('online')">🌐 En ligne</button>
+          <button class="btn sm" id="btn-ai" onclick="setMode('ai')">🤖 vs IA</button>
+        </div>
+        <div id="status-wrap"><div id="sdot"></div><span id="stxt">Tour des Blancs ♙</span></div>
+        <div id="game-area">
+          <div id="lcol">
+            <div class="pc" id="card-b">
+              <div class="pt"><div class="pav">♟</div><div class="pi"><div class="pn" id="nm-b">Joueur 2</div><div class="pe" id="el-b">ELO 1200</div></div></div>
+              <div class="ptimer" id="tmr-b">10:00</div>
+              <div class="cap-l">Capturées</div><div class="cap-p" id="cap-b"></div>
+            </div>
+            <div class="panel" id="share-panel" style="display:none">
+              <div class="ptit">🌐 En ligne</div>
+              <div style="font-size:11px;color:var(--text-muted)">Ton code</div>
+              <div class="scode" id="scode">——</div>
+              <button class="btn sm full gold" onclick="copyCode()">Copier</button>
+              <div class="div">ou rejoindre</div>
+              <input class="ci" id="join-inp" placeholder="Code…" maxlength="6">
+              <button class="btn sm full success" onclick="joinGame()">Rejoindre ↗</button>
+              <div style="font-size:10px;color:var(--text-muted);text-align:center" id="ost">Partage avec un ami</div>
+            </div>
+            <div class="panel">
+              <div class="ptit">Historique</div>
+              <div id="mv-hist"></div>
+            </div>
+          </div>
+          <div id="bwrap">
+            <div class="crh" id="ftop"></div>
+            <div style="display:flex">
+              <div id="rl" style="display:flex;flex-direction:column"></div>
+              <div id="board"></div>
+              <div id="rr" style="display:flex;flex-direction:column"></div>
+            </div>
+            <div class="crh" id="fbot"></div>
+            <div id="anim-layer"></div>
+          </div>
+          <div id="rcol">
+            <div class="pc" id="card-w">
+              <div class="pt"><div class="pav">♙</div><div class="pi"><div class="pn" id="nm-w">Joueur 1</div><div class="pe" id="el-w">ELO 1200</div></div></div>
+              <div class="ptimer" id="tmr-w">10:00</div>
+              <div class="cap-l">Capturées</div><div class="cap-p" id="cap-w"></div>
+            </div>
+            <div class="panel">
+              <div class="ptit">Matériel</div>
+              <div style="font-size:11px;color:var(--text-muted)">Avantage</div>
+              <div id="mat" style="font-family:'DM Mono',monospace;font-size:13px;color:var(--cream)">Égal</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Coups joués</div>
+              <div id="mvc" style="font-family:'DM Mono',monospace;font-size:13px;color:var(--cream)">0</div>
+            </div>
+            <div class="panel">
+              <div class="ptit">Actions</div>
+              <button class="btn sm full" onclick="flipBoard()">🔄 Retourner</button>
+              <button class="btn sm full" id="btn-tmr" onclick="toggleTimer()">⏱ Timer: OFF</button>
+              <button class="btn sm full" onclick="offerDraw()">🤝 Proposer nulle</button>
+              <button class="btn sm full danger" onclick="resign()">🏳 Abandonner</button>
+              <button class="btn sm full danger" onclick="newGame()">↺ Nouvelle partie</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE PROFILE -->
+    <div class="page" id="pg-profile">
+      <div style="max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+            <div style="position:relative">
+              <div class="av" style="width:72px;height:72px;font-size:36px;border-width:3px" id="big-av">🎭</div>
+              <button onclick="goPage('avatar')" style="position:absolute;bottom:0;right:0;width:24px;height:24px;border-radius:50%;background:var(--gold);border:none;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center">✏️</button>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="font-family:'Cinzel',serif;font-size:20px;font-weight:700;color:var(--cream)" id="pf-dn">Invité</div>
+              <div style="font-size:12px;color:var(--text-muted);margin:3px 0" id="pf-de">Non connecté</div>
+              <div class="rank-badge" style="margin-top:8px" id="pf-rank">🌱 Débutant</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+              <button class="btn sm gold" onclick="goPage('settings')">Modifier</button>
+              <button class="btn sm" onclick="goPage('stats')">Mes stats</button>
+            </div>
+          </div>
+        </div>
+        <div class="g3">
+          <div class="stat-box"><div class="sv gold" id="pf-elo">1200</div><div class="sl">ELO</div></div>
+          <div class="stat-box"><div class="sv green" id="pf-w">0</div><div class="sl">Victoires</div></div>
+          <div class="stat-box"><div class="sv red" id="pf-l">0</div><div class="sl">Défaites</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 Progression</div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:4px">
+            <span id="lvl-a">1200</span><span id="lvl-b">1400</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" id="elo-bar" style="width:0%"></div></div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px" id="lvl-lbl">Prochain niveau</div>
+        </div>
+        <div class="card">
+          <div class="card-title">🏅 Succès récents</div>
+          <div class="achiev-grid" id="pf-achv"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE STATS -->
+    <div class="page" id="pg-stats">
+      <div style="max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">📈 Vue d'ensemble</div>
+          <div class="g3" style="margin-bottom:12px">
+            <div class="stat-box"><div class="sv gold" id="st-elo">1200</div><div class="sl">ELO</div></div>
+            <div class="stat-box"><div class="sv" id="st-tot">0</div><div class="sl">Parties</div></div>
+            <div class="stat-box"><div class="sv" id="st-wr">—</div><div class="sl">Win rate</div></div>
+          </div>
+          <div class="g3">
+            <div class="stat-box"><div class="sv green" id="st-w">0</div><div class="sl">Victoires</div></div>
+            <div class="stat-box"><div class="sv" id="st-d">0</div><div class="sl">Nulles</div></div>
+            <div class="stat-box"><div class="sv red" id="st-l">0</div><div class="sl">Défaites</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">⏱ Temps de jeu</div>
+          <div class="g2">
+            <div class="stat-box"><div class="sv" id="st-time">0h</div><div class="sl">Total</div></div>
+            <div class="stat-box"><div class="sv" id="st-str">0</div><div class="sl">Meilleure série</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE ACHIEVEMENTS -->
+    <div class="page" id="pg-achievements">
+      <div style="max-width:600px;margin:0 auto">
+        <div class="card"><div class="card-title">🎖 Tous les succès</div><div class="achiev-grid" id="ach-grid"></div></div>
+      </div>
+    </div>
+
+    <!-- PAGE HISTORY -->
+    <div class="page" id="pg-history">
+      <div style="max-width:700px;margin:0 auto">
+        <div class="card">
+          <div class="card-title">📜 Historique des parties</div>
+          <table class="mt">
+            <thead><tr><th>Adversaire</th><th>Résultat</th><th>Mode</th><th>Durée</th><th>Date</th></tr></thead>
+            <tbody id="hist-tb"><tr><td colspan="5" style="color:var(--text-muted);font-style:italic;padding:16px 10px">Aucune partie enregistrée</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE FRIENDS -->
+    <div class="page" id="pg-friends">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">➕ Ajouter un ami</div>
+          <div style="display:flex;gap:8px">
+            <input class="fi" id="fr-inp" placeholder="Pseudo ou email…" style="flex:1">
+            <button class="btn gold" onclick="addFriend()">Inviter</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">👥 Mes amis</div>
+          <div class="fr-row"><div class="fr-av">🦊</div><div class="fr-info"><div class="fr-name">KingSlayer99</div><div class="fr-st on">● En ligne · ELO 1450</div></div><div class="odot on"></div><button class="btn sm success" onclick="toast('Défi envoyé !')">Défier</button></div>
+          <div class="fr-row"><div class="fr-av">🐺</div><div class="fr-info"><div class="fr-name">LaCavalière</div><div class="fr-st on">● En ligne · ELO 1380</div></div><div class="odot on"></div><button class="btn sm success" onclick="toast('Défi envoyé !')">Défier</button></div>
+          <div class="fr-row"><div class="fr-av">🦁</div><div class="fr-info"><div class="fr-name">GrandMaster42</div><div class="fr-st">⊘ Hors ligne · ELO 1820</div></div><div class="odot"></div><button class="btn sm" disabled>Hors ligne</button></div>
+          <div class="fr-row"><div class="fr-av">🐉</div><div class="fr-info"><div class="fr-name">DragonQueen</div><div class="fr-st">⊘ Hors ligne · ELO 2480</div></div><div class="odot"></div><button class="btn sm" disabled>Hors ligne</button></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📩 Invitations reçues</div>
+          <div class="fr-row"><div class="fr-av">🦅</div><div class="fr-info"><div class="fr-name">EagleEye77</div><div class="fr-st">Veut être ami avec toi</div></div><button class="btn sm success" onclick="toast('Ami accepté !')">✓</button><button class="btn sm danger" onclick="toast('Refusé')">✗</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE MESSAGES -->
+    <div class="page" id="pg-messages">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">💬 Messages récents</div>
+          <div class="fr-row" style="cursor:pointer" onclick="toast('Chat bientôt disponible !')"><div class="fr-av">🦊</div><div class="fr-info"><div class="fr-name">KingSlayer99</div><div class="fr-st" style="color:var(--cream)">Tu veux faire une partie ? 🔥</div></div><span style="font-size:10px;color:var(--text-muted)">2min</span></div>
+          <div class="fr-row" style="cursor:pointer" onclick="toast('Chat bientôt disponible !')"><div class="fr-av">🐺</div><div class="fr-info"><div class="fr-name">LaCavalière</div><div class="fr-st">Bien joué ce mat !</div></div><span style="font-size:10px;color:var(--text-muted)">1h</span></div>
+          <div class="fr-row" style="cursor:pointer" onclick="toast('Chat bientôt disponible !')"><div class="fr-av">🏆</div><div class="fr-info"><div class="fr-name">Tournoi Flash</div><div class="fr-st">Inscris-toi avant 20h !</div></div><span style="font-size:10px;color:var(--text-muted)">3h</span></div>
+          <div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px;font-style:italic">Le chat complet arrive bientôt !</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE NOTIFS -->
+    <div class="page" id="pg-notifs">
+      <div style="max-width:500px;margin:0 auto">
+        <div class="card">
+          <div class="card-title" style="justify-content:space-between">🔔 Notifications<button class="btn sm" onclick="clearNotifs()">Tout lire</button></div>
+          <div id="notif-list">
+            <div class="notif-row unread"><div class="notif-ic">⚔️</div><div class="notif-bd"><div class="notif-tx"><b>KingSlayer99</b> t'a défié en partie rapide</div><div class="notif-tm">Il y a 3 minutes</div></div><button class="btn sm success" onclick="toast('Défi accepté !')">Jouer</button></div>
+            <div class="notif-row unread"><div class="notif-ic">🏆</div><div class="notif-bd"><div class="notif-tx">Tournoi Flash dans <b>30 minutes</b></div><div class="notif-tm">Il y a 10 min</div></div></div>
+            <div class="notif-row unread"><div class="notif-ic">🎖</div><div class="notif-bd"><div class="notif-tx">Succès : <b>Première victoire !</b></div><div class="notif-tm">Il y a 1h</div></div></div>
+            <div class="notif-row unread"><div class="notif-ic">👥</div><div class="notif-bd"><div class="notif-tx"><b>EagleEye77</b> veut être ton ami</div><div class="notif-tm">Il y a 2h</div></div></div>
+            <div class="notif-row"><div class="notif-ic">📈</div><div class="notif-bd"><div class="notif-tx">Ton ELO a progressé de +15 pts</div><div class="notif-tm">Hier</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE LEADERBOARD -->
+    <div class="page" id="pg-leaderboard">
+      <div style="max-width:500px;margin:0 auto">
+        <div class="card">
+          <div class="card-title">📊 Classement mondial</div>
+          <div class="lb-row"><div class="lb-rk top">🥇</div><div class="lb-av">🐉</div><div class="lb-nm">DragonQueen</div><div class="lb-el">2480</div></div>
+          <div class="lb-row"><div class="lb-rk top">🥈</div><div class="lb-av">🦁</div><div class="lb-nm">GrandMaster42</div><div class="lb-el">2210</div></div>
+          <div class="lb-row"><div class="lb-rk top">🥉</div><div class="lb-av">🦅</div><div class="lb-nm">EagleEye77</div><div class="lb-el">1980</div></div>
+          <div class="lb-row"><div class="lb-rk">4</div><div class="lb-av">🦊</div><div class="lb-nm">KingSlayer99</div><div class="lb-el">1820</div></div>
+          <div class="lb-row"><div class="lb-rk">5</div><div class="lb-av">🐺</div><div class="lb-nm">LaCavalière</div><div class="lb-el">1650</div></div>
+          <div class="lb-row" style="background:var(--gold-faint);border-radius:6px;padding:8px 4px"><div class="lb-rk" style="color:var(--gold)">—</div><div class="lb-av" id="lb-av">🎭</div><div class="lb-nm" style="color:var(--gold-light)" id="lb-nm">Toi</div><div class="lb-el" id="lb-el">1200</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE PUZZLES -->
+    <div class="page" id="pg-puzzles">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">🧩 Puzzles tactiques</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--border)"><span style="font-size:28px">⚔️</span><div><div style="font-size:13px;color:var(--cream);font-weight:500">Mat en 2 coups</div><div style="font-size:11px;color:var(--text-muted)">Facile · 150 pts</div></div><button class="btn sm gold" style="margin-left:auto" onclick="toast('Puzzle bientôt disponible !')">Jouer</button></div>
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--border)"><span style="font-size:28px">🔱</span><div><div style="font-size:13px;color:var(--cream);font-weight:500">Fourchette de cavalier</div><div style="font-size:11px;color:var(--text-muted)">Moyen · 250 pts</div></div><button class="btn sm" style="margin-left:auto" onclick="toast('Puzzle bientôt disponible !')">Jouer</button></div>
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--border)"><span style="font-size:28px">👑</span><div><div style="font-size:13px;color:var(--cream);font-weight:500">Attaque de roi</div><div style="font-size:11px;color:var(--text-muted)">Difficile · 400 pts</div></div><button class="btn sm danger" style="margin-left:auto" onclick="toast('Puzzle bientôt disponible !')">Jouer</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE TOURNAMENTS -->
+    <div class="page" id="pg-tournaments">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">🏆 Tournois actifs</div>
+          <div style="background:var(--surface2);border-radius:8px;padding:14px;border:1px solid var(--border);margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div><div style="font-size:13px;color:var(--cream);font-weight:500">Tournoi Flash — Samedi 18h</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">12 inscrits · Blitz 3+2 · Gratuit</div></div>
+              <button class="btn sm gold" onclick="toast('Inscrit au tournoi !')">S'inscrire</button>
+            </div>
+            <div class="prog-wrap" style="margin-top:10px"><div class="prog-bar" style="width:60%"></div></div>
+            <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Commence dans 2h 15min</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:8px;padding:14px;border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div><div style="font-size:13px;color:var(--cream);font-weight:500">Championnat Mensuel</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">48 inscrits · Classique 10+5</div></div>
+              <button class="btn sm" onclick="toast('Inscrit !')">S'inscrire</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE AVATAR -->
+    <div class="page" id="pg-avatar">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">🖼 Choisir mon avatar</div>
+          <div style="text-align:center;margin-bottom:16px">
+            <div class="av" style="width:72px;height:72px;font-size:40px;margin:0 auto;border-width:3px" id="av-prev">🎭</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px">Aperçu</div>
+          </div>
+          <div class="fl" style="margin-bottom:8px">Choisir un emoji</div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px" id="av-grid"></div>
+          <div style="margin-top:14px">
+            <div class="fl" style="margin-bottom:6px">Ou colle une URL d'image</div>
+            <div style="display:flex;gap:8px">
+              <input class="fi" id="av-url" placeholder="https://…" style="flex:1">
+              <button class="btn gold" onclick="applyAvUrl()">OK</button>
+            </div>
+          </div>
+          <button class="btn gold full" style="margin-top:12px" onclick="saveAvatar()">💾 Sauvegarder</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE SETTINGS -->
+    <div class="page" id="pg-settings">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">👤 Profil</div>
+          <div class="fg"><div class="fl">Pseudo</div><input class="fi" id="set-un" placeholder="Ton pseudo"></div>
+          <div class="fg"><div class="fl">Email</div><input class="fi" id="set-em" type="email" placeholder="ton@email.com"></div>
+          <div class="fg"><div class="fl">Bio</div><textarea class="fi" id="set-bio" rows="2" placeholder="Présente-toi…" style="resize:vertical"></textarea></div>
+          <div class="fg"><div class="fl">Pays</div>
+            <select class="fsel" id="set-country">
+              <option value="">Sélectionne ton pays</option>
+              <option>🇫🇷 France</option><option>🇧🇪 Belgique</option><option>🇨🇭 Suisse</option>
+              <option>🇨🇦 Canada</option><option>🇩🇪 Allemagne</option><option>🇺🇸 États-Unis</option>
+            </select>
+          </div>
+          <button class="btn gold full" onclick="saveProfile()">Sauvegarder</button>
+        </div>
+        <div class="card">
+          <div class="card-title">🔒 Sécurité</div>
+          <div class="fg"><div class="fl">Nouveau mot de passe</div><input class="fi" type="password" id="pw1" placeholder="••••••••"></div>
+          <div class="fg"><div class="fl">Confirmer</div><input class="fi" type="password" id="pw2" placeholder="••••••••"></div>
+          <button class="btn full" onclick="changePW()">Changer le mot de passe</button>
+        </div>
+        <div class="card">
+          <div class="card-title">🔔 Notifications</div>
+          <div class="trow"><div><div class="tlab">Défis reçus</div><div class="tsub">Quelqu'un te défie</div></div><label class="sw"><input type="checkbox" checked><span class="sw-sl"></span></label></div>
+          <div class="trow"><div><div class="tlab">Tournois</div><div class="tsub">Rappels avant les tournois</div></div><label class="sw"><input type="checkbox" checked><span class="sw-sl"></span></label></div>
+          <div class="trow"><div><div class="tlab">Amis en ligne</div></div><label class="sw"><input type="checkbox"><span class="sw-sl"></span></label></div>
+          <div class="trow"><div><div class="tlab">Newsletter</div></div><label class="sw"><input type="checkbox"><span class="sw-sl"></span></label></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--red)">⚠️ Zone dangereuse</div>
+          <button class="btn danger full" onclick="if(confirm('Supprimer le compte ? Irréversible.'))toast('Compte supprimé')">Supprimer mon compte</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE THEME -->
+    <div class="page" id="pg-theme">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title">🎨 Thème du plateau</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px" id="theme-grid">
+            <div onclick="setBoardTheme('#e8d5a3','#8b6914','Classique',this)" style="cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid var(--gold)"><div style="display:grid;grid-template-columns:1fr 1fr;height:50px"><div style="background:#e8d5a3"></div><div style="background:#8b6914"></div><div style="background:#8b6914"></div><div style="background:#e8d5a3"></div></div><div style="text-align:center;font-size:11px;color:var(--text-dim);padding:4px">Classique</div></div>
+            <div onclick="setBoardTheme('#eeeed2','#769656','Vert',this)" style="cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent"><div style="display:grid;grid-template-columns:1fr 1fr;height:50px"><div style="background:#eeeed2"></div><div style="background:#769656"></div><div style="background:#769656"></div><div style="background:#eeeed2"></div></div><div style="text-align:center;font-size:11px;color:var(--text-dim);padding:4px">Vert</div></div>
+            <div onclick="setBoardTheme('#f0d9b5','#b58863','Bois',this)" style="cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent"><div style="display:grid;grid-template-columns:1fr 1fr;height:50px"><div style="background:#f0d9b5"></div><div style="background:#b58863"></div><div style="background:#b58863"></div><div style="background:#f0d9b5"></div></div><div style="text-align:center;font-size:11px;color:var(--text-dim);padding:4px">Bois</div></div>
+            <div onclick="setBoardTheme('#dee3e6','#8ca2ad','Marine',this)" style="cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent"><div style="display:grid;grid-template-columns:1fr 1fr;height:50px"><div style="background:#dee3e6"></div><div style="background:#8ca2ad"></div><div style="background:#8ca2ad"></div><div style="background:#dee3e6"></div></div><div style="text-align:center;font-size:11px;color:var(--text-dim);padding:4px">Marine</div></div>
+            <div onclick="setBoardTheme('#f5f5f5','#444','Mono',this)" style="cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent"><div style="display:grid;grid-template-columns:1fr 1fr;height:50px"><div style="background:#f5f5f5"></div><div style="background:#444"></div><div style="background:#444"></div><div style="background:#f5f5f5"></div></div><div style="text-align:center;font-size:11px;color:var(--text-dim);padding:4px">Mono</div></div>
+            <div onclick="setBoardTheme('#e8c9f0','#7b3fa0','Violet',this)" style="cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent"><div style="display:grid;grid-template-columns:1fr 1fr;height:50px"><div style="background:#e8c9f0"></div><div style="background:#7b3fa0"></div><div style="background:#7b3fa0"></div><div style="background:#e8c9f0"></div></div><div style="text-align:center;font-size:11px;color:var(--text-dim);padding:4px">Violet</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🖌 Couleurs custom</div>
+          <div class="g2">
+            <div class="fg"><div class="fl">Case claire</div><input type="color" class="fi" id="clr-lt" value="#e8d5a3" oninput="document.documentElement.style.setProperty('--sq-light',this.value)"></div>
+            <div class="fg"><div class="fl">Case sombre</div><input type="color" class="fi" id="clr-dk" value="#8b6914" oninput="document.documentElement.style.setProperty('--sq-dark',this.value)"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚙️ Affichage</div>
+          <div class="trow"><div><div class="tlab">Coordonnées</div></div><label class="sw"><input type="checkbox" checked><span class="sw-sl"></span></label></div>
+          <div class="trow"><div><div class="tlab">Animations</div></div><label class="sw"><input type="checkbox" checked><span class="sw-sl"></span></label></div>
+          <div class="trow"><div><div class="tlab">Sons</div></div><label class="sw"><input type="checkbox" checked><span class="sw-sl"></span></label></div>
+          <div class="trow"><div><div class="tlab">Coups légaux</div></div><label class="sw"><input type="checkbox" checked><span class="sw-sl"></span></label></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE HELP -->
+    <div class="page" id="pg-help">
+      <div style="max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <div class="card-title">❓ Comment jouer</div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--text-dim);line-height:1.7">
+            <p>🖱 <b style="color:var(--cream)">Clique</b> sur une pièce, les coups légaux s'affichent, puis clique sur la destination.</p>
+            <p>🌐 <b style="color:var(--cream)">En ligne</b> : génère un code et partage-le à ton ami. Il entre le code pour rejoindre.</p>
+            <p>♟ <b style="color:var(--cream)">Promotion</b> : quand un pion atteint la dernière rangée, choisis ta pièce.</p>
+            <p>⏱ <b style="color:var(--cream)">Timer</b> : active-le dans Actions → Timer OFF.</p>
+            <p>🔄 <b style="color:var(--cream)">Retourner</b> : utile pour jouer en local face à face.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📖 Règles spéciales</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-dim);line-height:1.6">
+            <p>🏰 <b style="color:var(--cream)">Roque</b> : déplace le roi de 2 cases vers la tour (O-O ou O-O-O).</p>
+            <p>⚡ <b style="color:var(--cream)">En passant</b> : capture d'un pion qui vient d'avancer de 2 cases.</p>
+            <p>♛ <b style="color:var(--cream)">Promotion</b> : pion en dernière rangée → Dame, Tour, Fou ou Cavalier.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📬 Contact</div>
+          <textarea class="fi" rows="3" placeholder="Ton message…" style="resize:vertical"></textarea>
+          <button class="btn gold full" style="margin-top:8px" onclick="toast('Message envoyé, merci !')">Envoyer</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div class="ov" id="ov-auth">
+  <div class="modal" style="width:340px;padding:26px 28px">
+    <div style="font-family:'Cinzel',serif;font-size:20px;color:var(--gold);letter-spacing:0.08em;margin-bottom:4px">♟ ChessFriends</div>
+    <div class="auth-tabs" style="margin-bottom:18px">
+      <div class="atab active" id="tab-li" onclick="switchTab('li')">Connexion</div>
+      <div class="atab" id="tab-su" onclick="switchTab('su')">Inscription</div>
+    </div>
+    <div id="form-li" style="width:100%">
+      <div class="fg"><div class="fl">Email</div><input class="fi" id="li-em" type="email" placeholder="ton@email.com"></div>
+      <div class="fg"><div class="fl">Mot de passe</div><input class="fi" id="li-pw" type="password" placeholder="••••••••"></div>
+      <button class="btn gold full" style="margin-top:4px" onclick="doLogin()">Se connecter</button>
+      <div style="text-align:center;margin-top:10px"><a href="#" style="font-size:12px;color:var(--text-muted)" onclick="toast('Email envoyé !')">Mot de passe oublié ?</a></div>
+    </div>
+    <div id="form-su" style="display:none;width:100%">
+      <div class="fg"><div class="fl">Pseudo</div><input class="fi" id="su-un" placeholder="ChessKing42"></div>
+      <div class="fg"><div class="fl">Email</div><input class="fi" id="su-em" type="email" placeholder="ton@email.com"></div>
+      <div class="fg"><div class="fl">Mot de passe</div><input class="fi" id="su-pw" type="password" placeholder="6 caractères min"></div>
+      <button class="btn gold full" style="margin-top:4px" onclick="doSignup()">Créer mon compte</button>
+    </div>
+    <button class="btn sm full" style="margin-top:8px" onclick="closeOv('ov-auth')">Continuer sans compte</button>
+  </div>
+</div>
+
+<!-- PROMO OVERLAY -->
+<div class="ov" id="ov-promo">
+  <div class="modal">
+    <h3>Promotion du pion !</h3>
+    <div class="pro-choices" id="pro-choices"></div>
+  </div>
+</div>
+
+<!-- END OVERLAY -->
+<div class="ov" id="ov-end">
+  <div class="modal">
+    <div style="font-size:52px" id="end-ic">♛</div>
+    <h3 id="end-tt">Échec et mat !</h3>
+    <p id="end-mg">Les Blancs gagnent.</p>
+    <div class="modal-btns">
+      <button class="btn gold" onclick="newGame();closeOv('ov-end')">Nouvelle partie</button>
+      <button class="btn" onclick="closeOv('ov-end')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── USER STATE ──────────────────────────────────
+let USER = JSON.parse(localStorage.getItem('cf_user')||'null');
+let STATS = JSON.parse(localStorage.getItem('cf_stats')||'{"elo":1200,"wins":0,"losses":0,"draws":0,"streak":0,"time":0}');
+const AVEMOJIS = ['🎭','🦊','🐺','🦁','🐉','🦅','🦄','🐯','🦋','🐼','🦈','🐸','🌟','🔥','💎','⚡','🎩','👑','🛡','🗡','🧙','🦸'];
+let selAv = USER ? (USER.avatar||'🎭') : '🎭';
+
+function saveData(){localStorage.setItem('cf_user',JSON.stringify(USER));localStorage.setItem('cf_stats',JSON.stringify(STATS))}
+
+// ── TOAST ───────────────────────────────────────
+function toast(m){
+  const el=document.getElementById('toast');
+  el.textContent=m;el.classList.add('show');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+function closeOv(id){document.getElementById(id).classList.remove('open')}
+function openOv(id){document.getElementById(id).classList.add('open')}
+
+// ── SIDEBAR ─────────────────────────────────────
+function toggleSB(){
+  const sb=document.getElementById('sidebar');
+  sb.classList.toggle('col');
+  document.getElementById('sb-toggle').textContent=sb.classList.contains('col')?'▶':'◀';
+}
+
+function playMoveAnimation(mv, movingPiece){
+  const layer=document.getElementById('anim-layer');
+  const board=document.getElementById('board');
+  const wrap=document.getElementById('bwrap');
+  if(!layer||!board||!wrap)return;
+  const fromEl=document.querySelector('[data-sq="'+mv.from+'"]');
+  const toEl=document.querySelector('[data-sq="'+mv.to+'"]');
+  if(!fromEl||!toEl)return;
+  const wrapRect=wrap.getBoundingClientRect();
+  const fromRect=fromEl.getBoundingClientRect();
+  const toRect=toEl.getBoundingClientRect();
+  const fromX=fromRect.left-wrapRect.left+fromRect.width/2;
+  const fromY=fromRect.top-wrapRect.top+fromRect.height/2;
+  const toX=toRect.left-wrapRect.left+toRect.width/2;
+  const toY=toRect.top-wrapRect.top+toRect.height/2;
+  const piece=document.createElement('span');
+  piece.className='piece-anim';
+  piece.textContent=GP[movingPiece];
+  piece.style.left=fromX+'px';
+  piece.style.top=fromY+'px';
+  piece.style.setProperty('--dx', (toX-fromX)+'px');
+  piece.style.setProperty('--dy', (toY-fromY)+'px');
+  layer.innerHTML='';
+  layer.appendChild(piece);
+  requestAnimationFrame(()=>piece.classList.add('active'));
+  setTimeout(()=>{layer.innerHTML='';},320);
+}
+
+const TITLES={game:'Partie',profile:'Mon Profil',stats:'Statistiques',achievements:'Succès',history:'Historique',friends:'Amis',messages:'Messages',notifs:'Notifications',leaderboard:'Classement',puzzles:'Puzzles',tournaments:'Tournois',settings:'Paramètres',theme:'Apparence',help:'Aide',avatar:'Avatar'};
+
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('pg-'+id);
+  if(pg)pg.classList.add('active');
+  document.querySelectorAll('.sbi').forEach(i=>i.classList.remove('active'));
+  const nav=document.getElementById('nav-'+id);
+  if(nav)nav.classList.add('active');
+  document.getElementById('pg-title').textContent=TITLES[id]||id;
+  document.getElementById('hdr-right').innerHTML='';
+  if(id==='profile')refreshProfile();
+  if(id==='stats')refreshStats();
+  if(id==='achievements')refreshAchievements();
+  if(id==='leaderboard')refreshLB();
+  if(id==='avatar')buildAvGrid();
+  if(id==='settings'&&USER){
+    document.getElementById('set-un').value=USER.username||'';
+    document.getElementById('set-em').value=USER.email||'';
+    document.getElementById('set-bio').value=USER.bio||'';
+  }
+  // close mobile sidebar
+  document.getElementById('sidebar').classList.remove('mob');
+}
+
+// ── AUTH ─────────────────────────────────────────
+function updateSB(){
+  const name=USER?USER.username:'Invité';
+  document.getElementById('sb-name').textContent=name;
+  document.getElementById('sb-sub').textContent=USER?USER.email:'Non connecté';
+  document.getElementById('sb-elo').textContent=USER?String(STATS.elo):'';
+  document.getElementById('sb-av').textContent=USER?(USER.avatar||'🎭'):'🎭';
+  document.getElementById('odot').className='online-dot'+(USER?'':' off');
+  document.getElementById('auth-ic').textContent=USER?'🚪':'🔐';
+  document.getElementById('auth-lbl').textContent=USER?'Se déconnecter':'Se connecter';
+  document.getElementById('big-av').textContent=USER?(USER.avatar||'🎭'):'🎭';
+  document.getElementById('nm-w').textContent=USER?USER.username:'Joueur 1';
+  document.getElementById('el-w').textContent='ELO '+STATS.elo;
+  document.getElementById('lb-av').textContent=USER?(USER.avatar||'🎭'):'🎭';
+  document.getElementById('lb-nm').textContent=USER?USER.username:'Toi';
+  document.getElementById('lb-el').textContent=STATS.elo;
+}
+
+function handleAuth(){
+  if(USER){if(confirm('Se déconnecter ?')){USER=null;localStorage.removeItem('cf_user');updateSB();toast('Déconnecté');}}
+  else openOv('ov-auth');
+}
+function switchTab(t){
+  document.getElementById('form-li').style.display=t==='li'?'block':'none';
+  document.getElementById('form-su').style.display=t==='su'?'block':'none';
+  document.getElementById('tab-li').classList.toggle('active',t==='li');
+  document.getElementById('tab-su').classList.toggle('active',t==='su');
+}
+function doLogin(){
+  const em=document.getElementById('li-em').value.trim();
+  const pw=document.getElementById('li-pw').value;
+  if(!em||!pw){toast('Remplis tous les champs');return;}
+  USER={username:em.split('@')[0],email:em,avatar:selAv};
+  saveData();updateSB();closeOv('ov-auth');toast('Bienvenue '+USER.username+' !');
+}
+function doSignup(){
+  const un=document.getElementById('su-un').value.trim();
+  const em=document.getElementById('su-em').value.trim();
+  const pw=document.getElementById('su-pw').value;
+  if(!un||!em||!pw){toast('Remplis tous les champs');return;}
+  if(pw.length<6){toast('Mot de passe trop court (6 min)');return;}
+  USER={username:un,email:em,avatar:'🎭'};
+  saveData();updateSB();closeOv('ov-auth');toast('Compte créé ! Bienvenue '+un+' 🎉');
+  goPage('avatar');
+}
+
+// ── AVATAR ──────────────────────────────────────
+function buildAvGrid(){
+  const g=document.getElementById('av-grid');g.innerHTML='';
+  document.getElementById('av-prev').textContent=selAv;
+  AVEMOJIS.forEach(a=>{
+    const d=document.createElement('div');
+    d.className='av-opt'+(a===selAv?' sel':'');
+    d.textContent=a;
+    d.onclick=()=>{selAv=a;document.getElementById('av-prev').textContent=a;g.querySelectorAll('.av-opt').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');};
+    g.appendChild(d);
+  });
+}
+function applyAvUrl(){
+  const u=document.getElementById('av-url').value.trim();
+  if(!u)return;
+  document.getElementById('av-prev').innerHTML='<img src="'+u+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+}
+function saveAvatar(){
+  if(USER){USER.avatar=selAv;saveData();}
+  updateSB();toast('Avatar sauvegardé !');goPage('profile');
+}
+
+// ── PROFILE / SETTINGS ──────────────────────────
+const RANKS=[{n:'🌱 Débutant',min:0,max:1200},{n:'⚔️ Intermédiaire',min:1200,max:1400},{n:'🔱 Avancé',min:1400,max:1600},{n:'👑 Expert',min:1600,max:1800},{n:'🌟 Maître',min:1800,max:2000},{n:'💎 Grand Maître',min:2000,max:9999}];
+function getRank(e){return RANKS.find(r=>e>=r.min&&e<r.max)||RANKS[0]}
+
+function refreshProfile(){
+  document.getElementById('pf-dn').textContent=USER?USER.username:'Invité';
+  document.getElementById('pf-de').textContent=USER?USER.email:'Non connecté';
+  document.getElementById('big-av').textContent=USER?(USER.avatar||'🎭'):'🎭';
+  const rk=getRank(STATS.elo);
+  document.getElementById('pf-rank').textContent=rk.n;
+  document.getElementById('pf-elo').textContent=STATS.elo;
+  document.getElementById('pf-w').textContent=STATS.wins;
+  document.getElementById('pf-l').textContent=STATS.losses;
+  const pct=Math.min(100,Math.round((STATS.elo-rk.min)/(rk.max-rk.min)*100));
+  document.getElementById('lvl-a').textContent=rk.min;
+  document.getElementById('lvl-b').textContent=rk.max;
+  document.getElementById('elo-bar').style.width=pct+'%';
+  document.getElementById('lvl-lbl').textContent=(rk.max-STATS.elo)+' pts vers le niveau suivant';
+  const g=document.getElementById('pf-achv');g.innerHTML='';
+  getAchievs().slice(0,6).forEach(a=>{
+    const d=document.createElement('div');
+    d.className='achiev'+(a.u?'':' locked');
+    d.innerHTML='<div class="ach-ic">'+a.i+'</div><div class="ach-nm">'+a.n+'</div>';
+    g.appendChild(d);
+  });
+}
+function refreshStats(){
+  document.getElementById('st-elo').textContent=STATS.elo;
+  const tot=STATS.wins+STATS.losses+STATS.draws;
+  document.getElementById('st-tot').textContent=tot;
+  document.getElementById('st-w').textContent=STATS.wins;
+  document.getElementById('st-d').textContent=STATS.draws;
+  document.getElementById('st-l').textContent=STATS.losses;
+  document.getElementById('st-wr').textContent=tot?Math.round(STATS.wins/tot*100)+'%':'—';
+  const h=Math.floor(STATS.time/3600),m=Math.floor((STATS.time%3600)/60);
+  document.getElementById('st-time').textContent=h?h+'h '+m+'m':m+'m';
+  document.getElementById('st-str').textContent=STATS.streak;
+}
+function saveProfile(){
+  if(!USER){toast('Connecte-toi d\'abord !');return;}
+  const un=document.getElementById('set-un').value.trim();
+  const em=document.getElementById('set-em').value.trim();
+  if(un)USER.username=un;
+  if(em)USER.email=em;
+  USER.bio=document.getElementById('set-bio').value.trim();
+  saveData();updateSB();toast('Profil sauvegardé !');
+}
+function changePW(){
+  const p1=document.getElementById('pw1').value,p2=document.getElementById('pw2').value;
+  if(!p1||!p2){toast('Remplis les deux champs');return;}
+  if(p1!==p2){toast('Les mots de passe ne correspondent pas');return;}
+  if(p1.length<6){toast('Trop court (6 min)');return;}
+  toast('Mot de passe changé !');
+  document.getElementById('pw1').value='';document.getElementById('pw2').value='';
+}
+
+// ── ACHIEVEMENTS ────────────────────────────────
+function getAchievs(){return[
+  {i:'🎉',n:'1ère partie',u:STATS.wins+STATS.losses>0},
+  {i:'🏆',n:'1ère victoire',u:STATS.wins>=1},
+  {i:'🔥',n:'3 victoires',u:STATS.wins>=3},
+  {i:'⚡',n:'Série de 3',u:STATS.streak>=3},
+  {i:'♟',n:'10 parties',u:STATS.wins+STATS.losses>=10},
+  {i:'👑',n:'Maître 1800',u:STATS.elo>=1800},
+  {i:'🤝',n:'1ère nulle',u:STATS.draws>=1},
+  {i:'🧩',n:'1er puzzle',u:false},
+  {i:'🌐',n:'Partie en ligne',u:false},
+  {i:'🏰',n:'Grand roque',u:false},
+  {i:'⏱',n:'Blitz master',u:false},
+  {i:'💎',n:'ELO 2000',u:STATS.elo>=2000},
+];}
+function refreshAchievements(){
+  const g=document.getElementById('ach-grid');g.innerHTML='';
+  getAchievs().forEach(a=>{
+    const d=document.createElement('div');
+    d.className='achiev'+(a.u?'':' locked');
+    d.innerHTML='<div class="ach-ic">'+a.i+'</div><div class="ach-nm">'+a.n+'</div>';
+    g.appendChild(d);
+  });
+}
+function refreshLB(){
+  document.getElementById('lb-av').textContent=USER?(USER.avatar||'🎭'):'🎭';
+  document.getElementById('lb-nm').textContent=USER?USER.username:'Toi';
+  document.getElementById('lb-el').textContent=STATS.elo;
+}
+function addFriend(){
+  const v=document.getElementById('fr-inp').value.trim();
+  if(!v){toast('Saisis un pseudo');return;}
+  toast('Invitation envoyée à '+v+' !');
+  document.getElementById('fr-inp').value='';
+}
+function clearNotifs(){
+  document.querySelectorAll('.notif-row').forEach(r=>r.classList.remove('unread'));
+  document.getElementById('bdg-notif').style.display='none';
+  toast('Notifications lues');
+}
+function setBoardTheme(lt,dk,name,el){
+  document.documentElement.style.setProperty('--sq-light',lt);
+  document.documentElement.style.setProperty('--sq-dark',dk);
+  document.getElementById('clr-lt').value=lt;
+  document.getElementById('clr-dk').value=dk;
+  document.querySelectorAll('#theme-grid > div').forEach(d=>d.style.borderColor='transparent');
+  el.style.borderColor='var(--gold)';
+  renderBoard();toast('Thème '+name+' appliqué');
+}
+
+// ── CHESS ENGINE ─────────────────────────────────
+const FILES=['a','b','c','d','e','f','g','h'];
+const GP={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
+const PV={P:1,N:3,B:3,R:5,Q:9,K:0};
+let board,turn,sel,hints,lastMv,mvs,cW,cB,over,enp,cR;
+let mode='local',tiOn=false,flip=false;
+let timers={w:600,b:600},tiInt=null,pPromo=null,mvc=0;
+
+function initB(){
+  const b={},row=['R','N','B','Q','K','B','N','R'];
+  for(let i=0;i<8;i++){b[FILES[i]+'8']='b'+row[i];b[FILES[i]+'7']='bP';b[FILES[i]+'2']='wP';b[FILES[i]+'1']='w'+row[i];}
+  return b;
+}
+function newGame(){
+  board=initB();turn='w';sel=null;hints=[];lastMv=null;
+  mvs=[];cW=[];cB=[];over=false;enp=null;mvc=0;
+  cR={wK:true,wQ:true,bK:true,bQ:true};
+  timers={w:600,b:600};clearInterval(tiInt);tiInt=null;
+  document.getElementById('mv-hist').innerHTML='';
+  document.getElementById('mvc').textContent='0';
+  updMat();renderAll();setSt('Tour des Blancs ♙','gold');
+}
+function setMode(m){
+  mode=m;['local','online','ai'].forEach(x=>document.getElementById('btn-'+x).classList.toggle('active',x===m));
+  const sp=document.getElementById('share-panel');
+  if(m==='online'){
+    const code=Math.random().toString(36).slice(2,8).toUpperCase();
+    document.getElementById('scode').textContent=code;
+    sp.style.display='flex';document.getElementById('nm-b').textContent='???';
+  }else{
+    sp.style.display='none';
+    document.getElementById('nm-b').textContent=m==='ai'?'IA':'Joueur 2';
+  }
+  newGame();
+}
+function s2r(s){return{f:FILES.indexOf(s[0]),r:8-parseInt(s[1])}}
+function r2s(f,r){return FILES[f]+(8-r)}
+function ok(f,r){return f>=0&&f<8&&r>=0&&r<8}
+
+function gMvs(sq,b,ep,cr,skip=false){
+  const p=b[sq];if(!p)return[];
+  const c=p[0],t=p[1],e=c==='w'?'b':'w';
+  const{f,r}=s2r(sq);const ms=[];
+  const add=(ff,rr,x={})=>{if(!ok(ff,rr))return;const d=r2s(ff,rr),tg=b[d];if(tg&&tg[0]===c)return;ms.push({from:sq,to:d,...x})};
+  const slide=dirs=>{for(const[df,dr]of dirs){let ff=f+df,rr=r+dr;while(ok(ff,rr)){const d=r2s(ff,rr),tg=b[d];if(tg){if(tg[0]===e)ms.push({from:sq,to:d});break;}ms.push({from:sq,to:d});ff+=df;rr+=dr;}}};
+  if(t==='P'){
+    const dir=c==='w'?-1:1,sR=c==='w'?6:1,fw=r+dir;
+    if(ok(f,fw)&&!b[r2s(f,fw)]){ms.push({from:sq,to:r2s(f,fw)});if(r===sR&&!b[r2s(f,r+dir*2)])ms.push({from:sq,to:r2s(f,r+dir*2)});}
+    for(const df of[-1,1]){if(!ok(f+df,fw))continue;const d=r2s(f+df,fw);if(b[d]&&b[d][0]===e)ms.push({from:sq,to:d});else if(ep===d)ms.push({from:sq,to:d,ep:true});}
+  }else if(t==='N'){for(const[df,dr]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(f+df,r+dr);}
+  else if(t==='B')slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+  else if(t==='R')slide([[-1,0],[1,0],[0,-1],[0,1]]);
+  else if(t==='Q')slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+  else if(t==='K'){
+    for(const[df,dr]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])add(f+df,r+dr);
+    if(cr[c+'K']&&!b[r2s(f+1,r)]&&!b[r2s(f+2,r)]&&!atk(r2s(f,r),c,b)&&!atk(r2s(f+1,r),c,b)&&!atk(r2s(f+2,r),c,b))ms.push({from:sq,to:r2s(f+2,r),castle:'K'});
+    if(cr[c+'Q']&&!b[r2s(f-1,r)]&&!b[r2s(f-2,r)]&&!b[r2s(f-3,r)]&&!atk(r2s(f,r),c,b)&&!atk(r2s(f-1,r),c,b)&&!atk(r2s(f-2,r),c,b))ms.push({from:sq,to:r2s(f-2,r),castle:'Q'});
+  }
+  if(skip)return ms;
+  return ms.filter(mv=>{const{board:nb}=apM(mv,b,ep,cr);return!inChk(c,nb);});
+}
+function atk(sq,c,b){
+  const e=c==='w'?'b':'w';
+  for(const s of Object.keys(b)){if(b[s]&&b[s][0]===e&&gMvs(s,b,null,{wK:false,wQ:false,bK:false,bQ:false},true).some(m=>m.to===sq))return true;}
+  return false;
+}
+function inChk(c,b){const k=Object.keys(b).find(s=>b[s]===c+'K');return k?atk(k,c,b):false;}
+function apM(mv,b,ep,cr){
+  const nb={...b},p=nb[mv.from],c=p[0],t=p[1];
+  const{f:ff,r:rf}=s2r(mv.from),{f:ft,r:rt}=s2r(mv.to);
+  let cap=nb[mv.to]||null;const nc={...cr};let nep=null;
+  if(mv.ep){const cs=r2s(ft,rf);cap=nb[cs];delete nb[cs];}
+  delete nb[mv.from];nb[mv.to]=p;
+  if(t==='P'&&Math.abs(rt-rf)===2)nep=r2s(ft,(rf+rt)/2);
+  if(mv.castle==='K'){delete nb[r2s(ff+3,rf)];nb[r2s(ff+1,rf)]=c+'R';}
+  if(mv.castle==='Q'){delete nb[r2s(ff-4,rf)];nb[r2s(ff-1,rf)]=c+'R';}
+  if(t==='K'){nc[c+'K']=false;nc[c+'Q']=false;}
+  if(t==='R'){if(ff===7)nc[c+'K']=false;if(ff===0)nc[c+'Q']=false;}
+  return{board:nb,ep:nep,cr:nc,captured:cap};
+}
+function allMvs(c){const a=[];for(const sq of Object.keys(board)){if(board[sq]&&board[sq][0]===c)a.push(...gMvs(sq,board,enp,cR));}return a;}
+
+function onClick(sq){
+  if(over)return;if(mode==='ai'&&turn==='b')return;
+  const p=board[sq];
+  if(sel){
+    const mv=hints.find(m=>m.to===sq);
+    if(mv){doMv(mv);return;}
+    if(p&&p[0]===turn){sel=sq;hints=gMvs(sq,board,enp,cR);renderBoard();return;}
+    sel=null;hints=[];renderBoard();return;
+  }
+  if(p&&p[0]===turn){sel=sq;hints=gMvs(sq,board,enp,cR);renderBoard();}
+}
+function doMv(mv){
+  const p=board[mv.from],t=p[1];
+  const{r:rt}=s2r(mv.to);
+  if(t==='P'&&(rt===0||rt===7)){pPromo=mv;showPromo(p[0]);return;}
+  execMv(mv);
+}
+function execMv(mv){
+  const p=board[mv.from],c=p[0];
+  const res=apM(mv,board,enp,cR);
+  if(res.captured)(c==='w'?cW:cB).push(GP[res.captured]);
+  board=res.board;enp=res.ep;cR=res.cr;
+  if(mv.promo)board[mv.to]=mv.promo;
+  playMoveAnimation(mv, mv.promo || p);
+  lastMv=mv;sel=null;hints=[];mvc++;
+  STATS.time+=12;
+  turn=turn==='w'?'b':'w';
+  clearInterval(tiInt);tiInt=null;if(tiOn)startTi();
+  const note=toNote(mv,p,res.captured);
+  const am=allMvs(turn),chk=inChk(turn,board);
+  let suf='';
+  if(am.length===0){
+    suf=chk?'#':'½';over=true;
+    const winner=chk?(c==='w'?'Blancs':'Noirs'):null;
+    if(chk)STATS.wins++;else STATS.draws++;
+    saveData();
+    setTimeout(()=>showEnd(chk,winner),350);
+  }else if(chk)suf='+';
+  pushH(note+suf);updMat();renderAll();
+  if(!over){if(chk)setSt('Échec ! Tour des '+(turn==='w'?'Blancs':'Noirs'),'red');else setSt('Tour des '+(turn==='w'?'Blancs ♙':'Noirs ♟'),'gold');}
+  if(mode==='ai'&&turn==='b'&&!over)setTimeout(aiMv,480);
+}
+function aiMv(){
+  const ms=allMvs('b');if(!ms.length)return;
+  const caps=ms.filter(m=>board[m.to]);
+  const mv=caps.length?caps[Math.floor(Math.random()*caps.length)]:ms[Math.floor(Math.random()*ms.length)];
+  doMv(mv);
+}
+function toNote(mv,p,cap){
+  if(mv.castle==='K')return'O-O';if(mv.castle==='Q')return'O-O-O';
+  const t=p[1];let s=t==='P'?'':t;
+  if(cap&&t==='P')s=mv.from[0]+'x';else if(cap)s+='x';
+  s+=mv.to;if(mv.promo)s+='='+mv.promo[1];return s;
+}
+function pushH(n){
+  mvs.push(n);
+  const el=document.getElementById('mv-hist');
+  const idx=mvs.length;
+  if(idx%2===1){
+    const num=Math.ceil(idx/2);
+    el.insertAdjacentHTML('beforeend','<span class="mn">'+num+'.</span><span class="mc'+(idx===mvs.length?' mlast':'')+'" id="mc-'+idx+'">'+n+'</span><span class="mc" id="mc-ph"></span>');
+  }else{
+    const ph=document.getElementById('mc-ph');
+    if(ph){ph.id='mc-'+idx;ph.textContent=n;if(idx===mvs.length)ph.classList.add('mlast');}
+    const prev=document.getElementById('mc-'+(idx-1));
+    if(prev)prev.classList.remove('mlast');
+  }
+  el.scrollTop=el.scrollHeight;
+  document.getElementById('mvc').textContent=mvc;
+}
+function updMat(){
+  let ws=0,bs=0;
+  Object.values(board).forEach(p=>{if(!p)return;const v=PV[p[1]]||0;if(p[0]==='w')ws+=v;else bs+=v;});
+  const d=ws-bs;const el=document.getElementById('mat');
+  if(d>0){el.textContent='Blancs +'+d;el.style.color='var(--cream)';}
+  else if(d<0){el.textContent='Noirs +'+(-d);el.style.color='var(--cream-dim)';}
+  else{el.textContent='Égal';el.style.color='var(--text-muted)';}
+  document.getElementById('cap-w').textContent=cW.join('');
+  document.getElementById('cap-b').textContent=cB.join('');
+}
+function renderBoard(){
+  const el=document.getElementById('board');
+  const chkSq=inChk(turn,board)?Object.keys(board).find(s=>board[s]===turn+'K'):null;
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const rf=flip?7-r:r,ff=flip?7-f:f;
+    const sq=r2s(ff,rf),d=el.querySelector('[data-sq="'+sq+'"]');
+    if(!d)continue;
+    const lt=(ff+rf)%2===0;
+    d.className='sq '+(lt?'lt':'dk');
+    if(lastMv&&lastMv.from===sq)d.classList.add('lf');
+    if(lastMv&&lastMv.to===sq)d.classList.add('lt2');
+    if(sq===chkSq)d.classList.add('chk');
+    if(sel===sq)d.classList.add('sel');
+    const h=hints.find(h=>h.to===sq);
+    if(h){d.classList.add('hint');if(board[sq]||h.ep)d.classList.add('occ');}
+    d.innerHTML=board[sq]?'<span class="piece">'+GP[board[sq]]+'</span>':'';
+  }
+}
+function renderAll(){
+  renderBoard();updTi();
+  ['w','b'].forEach(c=>{
+    const el=document.getElementById('card-'+c);
+    const act=!over&&turn===c;
+    el.classList.toggle('active',act);
+    el.classList.toggle('checked',act&&inChk(c,board));
+  });
+}
+function setSt(msg,type){
+  document.getElementById('stxt').textContent=msg;
+  const d=document.getElementById('sdot');
+  d.className=type==='red'?'red':type==='green'?'green':type==='off'?'off':'';
+}
+function toggleTimer(){
+  tiOn=!tiOn;
+  const btn=document.getElementById('btn-tmr');
+  btn.textContent='⏱ Timer: '+(tiOn?'ON':'OFF');
+  btn.classList.toggle('active',tiOn);
+  if(!tiOn){clearInterval(tiInt);tiInt=null;}
+  updTi();
+}
+function startTi(){
+  if(!tiOn||tiInt)return;
+  tiInt=setInterval(()=>{
+    timers[turn]--;
+    if(timers[turn]<=0){
+      timers[turn]=0;updTi();clearInterval(tiInt);tiInt=null;
+      over=true;showEnd(false,null,true,turn==='w'?'Noirs':'Blancs');
+    }else updTi();
+  },1000);
+}
+function updTi(){
+  ['w','b'].forEach(c=>{
+    const el=document.getElementById('tmr-'+c);
+    const t=timers[c],m=Math.floor(t/60),s=t%60;
+    el.textContent=m+':'+(s<10?'0':'')+s;
+    el.className='ptimer';
+    if(tiOn&&turn===c)el.classList.add('active');
+    if(t<=30)el.classList.add('low');
+  });
+}
+function showPromo(c){
+  const box=document.getElementById('pro-choices');box.innerHTML='';
+  ['Q','R','B','N'].forEach(pc=>{
+    const btn=document.createElement('button');btn.className='pro-btn';btn.textContent=GP[c+pc];
+    btn.onclick=()=>{closeOv('ov-promo');const mv={...pPromo,promo:c+pc};pPromo=null;execMv(mv);};
+    box.appendChild(btn);
+  });
+  openOv('ov-promo');
+}
+function showEnd(isChk,winner,timeout=false,tw=null){
+  let ic,tt,mg;
+  if(timeout){ic='⏱';tt='Temps écoulé !';mg=tw+' gagnent au temps.';}
+  else if(isChk){ic='👑';tt='Échec et mat !';mg=winner+' remportent la victoire 🎉';setSt('Échec et mat ! '+winner+' gagnent','green');}
+  else{ic='🤝';tt='Match nul !';mg='Aucun mouvement légal — Pat.';setSt('Match nul — Pat','off');}
+  document.getElementById('end-ic').textContent=ic;
+  document.getElementById('end-tt').textContent=tt;
+  document.getElementById('end-mg').textContent=mg;
+  openOv('ov-end');
+}
+function flipBoard(){flip=!flip;buildBDOM();renderBoard();toast('Plateau retourné');}
+function offerDraw(){if(over)return;if(confirm('Proposer un match nul ?')){STATS.draws++;saveData();over=true;showEnd(false,null);}}
+function resign(){
+  if(over)return;
+  if(confirm((turn==='w'?'Les Blancs':'Les Noirs')+' abandonnent ?')){
+    STATS.losses++;saveData();over=true;
+    const w=turn==='w'?'Noirs':'Blancs';showEnd(true,w);setSt(w+' gagnent par abandon','green');
+  }
+}
+function copyCode(){
+  const c=document.getElementById('scode').textContent;
+  navigator.clipboard.writeText(c).then(()=>toast('Code copié : '+c)).catch(()=>toast('Code : '+c));
+}
+function joinGame(){
+  const c=document.getElementById('join-inp').value.trim().toUpperCase();
+  if(c.length===6){document.getElementById('ost').textContent='Connecté à '+c;document.getElementById('nm-b').textContent='Adversaire';toast('Partie '+c+' rejointe ♟');}
+  else toast('Code invalide (6 caractères)');
+}
+function buildBDOM(){
+  const el=document.getElementById('board');el.innerHTML='';
+  const ft=document.getElementById('ftop'),fb=document.getElementById('fbot');
+  const rl=document.getElementById('rl'),rr=document.getElementById('rr');
+  ft.innerHTML=fb.innerHTML=rl.innerHTML=rr.innerHTML='';
+  ft.innerHTML='<div style="width:20px"></div>';
+  fb.innerHTML='<div style="width:20px"></div>';
+  const fo=flip?[...FILES].reverse():FILES;
+  fo.forEach(f=>{
+    ['ftop','fbot'].forEach(p=>{const d=document.createElement('div');d.className='cf';d.textContent=f;document.getElementById(p).appendChild(d);});
+  });
+  for(let r=0;r<8;r++){
+    const rv=flip?r+1:8-r;
+    ['rl','rr'].forEach(s=>{const d=document.createElement('div');d.className='cr';d.textContent=rv;document.getElementById(s).appendChild(d);});
+  }
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const ff=flip?7-f:f,rf=flip?7-r:r;
+    const sq=r2s(ff,rf),d=document.createElement('div');
+    d.className='sq '+(((ff+rf)%2===0)?'lt':'dk');
+    d.dataset.sq=sq;d.onclick=()=>onClick(sq);
+    el.appendChild(d);
+  }
+}
+
+// ── BOOT ─────────────────────────────────────────
+buildBDOM();
+newGame();
+updateSB();
+if(window.innerWidth<=700)document.getElementById('mob-btn').style.display='block';
+if(!USER)setTimeout(()=>openOv('ov-auth'),700);
+</script>
+</body>
+</html>
+ENDOFFILE
+echo "Lines: $(wc -l < /mnt/user-data/outputs/index.html)"
